@@ -30,6 +30,7 @@ import { ChildDashboardBadge } from './child-dashboard-demo.service';
   `,
   styles: `
     :host { display: block; }
+    .badges-card { scroll-margin-top: 5rem; }
     .badges-card { padding: .9rem 1rem; border: 1px solid #e1d5f7; border-radius: 21px; background: rgba(255,255,255,.88); box-shadow: 0 6px 18px #3c256110; }
     .badges-heading { display: flex; align-items: center; gap: .55rem; margin-bottom: .6rem; color: #7b37ce; }
     .badges-heading h2 { margin: 0; color: #3d167b; font: 700 1.2rem var(--ek-font-display); }

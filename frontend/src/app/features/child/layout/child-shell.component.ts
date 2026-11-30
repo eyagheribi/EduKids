@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -57,7 +58,7 @@ interface ChildNavItem {
                   [fragment]="item.fragment"
                   [routerLinkActive]="item.fragment ? '' : 'is-active'"
                   [routerLinkActiveOptions]="{ exact: true }"
-                  (click)="drawerOpen.set(false)"
+                  (click)="onNavClick(item)"
                 >
                   <span class="nav-icon"><ek-icon [name]="item.icon" [size]="23" [strokeWidth]="2.3" /></span>
                   {{ item.label }}
@@ -285,6 +286,7 @@ export class ChildShellComponent implements OnInit {
   ];
   private readonly auth = inject(AuthFlowsService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   constructor() {
     this.immersive.set(this.isGameRoute(this.router.url));
@@ -293,7 +295,11 @@ export class ChildShellComponent implements OnInit {
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe((event) => this.immersive.set(this.isGameRoute(event.urlAfterRedirects)));
+      .subscribe((event) => {
+        this.immersive.set(this.isGameRoute(event.urlAfterRedirects));
+        const fragment = this.router.parseUrl(event.urlAfterRedirects).fragment;
+        if (fragment) this.scrollToFragment(fragment);
+      });
   }
 
   ngOnInit(): void {
@@ -302,6 +308,32 @@ export class ChildShellComponent implements OnInit {
 
   protected leave(): void {
     this.auth.logoutChild();
+  }
+
+  /** Closes the mobile drawer and scrolls even when the fragment is already in the URL. */
+  protected onNavClick(item: ChildNavItem): void {
+    this.drawerOpen.set(false);
+    if (item.fragment && this.router.url.split(/[?#]/, 1)[0] === item.link) {
+      this.scrollToFragment(item.fragment);
+    }
+  }
+
+  /**
+   * Scrolls to `#fragment`, retrying for ~1.5 s because the target section is rendered after the
+   * route activates (lazy page, child space loading), when Angular's own anchor scroll has already run.
+   */
+  private scrollToFragment(fragment: string, attempt = 0): void {
+    const target = this.document.getElementById(fragment);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Visual cue: the page may already be at the bottom, so scrolling alone can look like "nothing happened".
+      target.classList.remove('anchor-highlight');
+      void target.offsetWidth; // restart the animation when the same link is clicked twice
+      target.classList.add('anchor-highlight');
+      setTimeout(() => target.classList.remove('anchor-highlight'), 2000);
+      return;
+    }
+    if (attempt < 30) setTimeout(() => this.scrollToFragment(fragment, attempt + 1), 50);
   }
 
   private isGameRoute(url: string): boolean {
