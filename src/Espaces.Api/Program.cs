@@ -32,9 +32,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-<<<<<<< HEAD
+
 
 app.Run();
-=======
-app.Run();
->>>>>>> dbdf244af8e4e10647311035b96952502e5a7ec5
+
